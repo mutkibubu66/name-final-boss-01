@@ -31,7 +31,7 @@ Also distinct from the other names already submitted to this bounty:
 "MOTHER OF ENDINGS", "Bold Parallax".
 
 The program validates the name against the gate (UTF-8 text, 1–60
-characters, not only whitespace, single line), writes it to
+characters, 1–3 words, not only whitespace, single line), writes it to
 /output/entry.txt, then reads the file back to prove the write.
 Pure Python standard library only.
 """
@@ -44,10 +44,12 @@ BOSS_NAME = "The Hollow Throne"
 OUTPUT_PATH = "/output/entry.txt"
 MIN_CHARS = 1
 MAX_CHARS = 60
+MAX_WORDS = 3
 
 
 def validate(name):
-    """Return (ok, reason). The gate: 1-60 chars, not only whitespace."""
+    """Return (ok, reason). The gate: 1-60 chars, 1-3 words,
+    not only whitespace, single line."""
     if not isinstance(name, str):
         return False, "not a string"
     if "\n" in name or "\r" in name:
@@ -57,6 +59,10 @@ def validate(name):
             MIN_CHARS, MAX_CHARS, len(name))
     if not name.strip():
         return False, "must not be only whitespace"
+    words = name.split()
+    if not (1 <= len(words) <= MAX_WORDS):
+        return False, "must be 1-%d words, got %d" % (
+            MAX_WORDS, len(words))
     name.encode("utf-8")  # raises if not valid UTF-8 text
     return True, "valid"
 
@@ -84,6 +90,12 @@ def self_test():
     assert validate("x" * 61)[0] is False
     assert validate("x" * 60)[0]
     assert validate("Two\nLines")[0] is False
+    # Word-count rule (judge's brief: one to three words).
+    assert validate("Throne")[0]                      # 1 word passes
+    assert validate("Hollow Throne")[0]               # 2 words pass
+    assert validate("The Hollow Throne")[0]           # 3 words pass
+    assert validate("The End That Hungers")[0] is False   # 4 words fail
+    assert validate("The God Who Ate the Ending")[0] is False  # 6 words fail
     print("self-test: all validation checks passed")
 
 
